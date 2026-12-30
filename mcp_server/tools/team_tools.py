@@ -7,6 +7,7 @@ from fastmcp import FastMCP
 from pydantic import Field
 
 from ..services.dci_team_service import DCITeamService
+from .errors import raise_for_dci_error, report_tool_errors
 
 
 def register_team_tools(mcp: FastMCP) -> None:
@@ -100,13 +101,14 @@ def register_team_tools(mcp: FastMCP) -> None:
         Returns:
             JSON string with list of teams and pagination info
         """
-        try:
+        with report_tool_errors():
             service = DCITeamService()
 
             result = service.query_teams(
                 query=query, sort=sort, limit=limit, offset=offset
             )
 
+            raise_for_dci_error(result, "teams")
             if isinstance(fields, list) and fields:
                 # Filter the result to only include specified fields
                 if "teams" in result:
@@ -119,5 +121,3 @@ def register_team_tools(mcp: FastMCP) -> None:
                 result["teams"] = []
 
             return json.dumps(result, indent=2)
-        except Exception as e:
-            return json.dumps({"error": str(e)}, indent=2)

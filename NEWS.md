@@ -8,7 +8,7 @@
 
 ### Fixes
 
-- Return structured case data and flag failed `get_support_case` lookups as MCP tool errors.
+- Set the MCP `isError` flag for failed tool operations across all integrations and return structured case data from `get_support_case`.
 - Use the Red Hat Case Management v3 API to retrieve support cases, comments, and attachment metadata.
 
 ## [2026-11-19]

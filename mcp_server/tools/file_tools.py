@@ -22,6 +22,7 @@ from fastmcp import FastMCP
 from pydantic import Field
 
 from ..services.dci_file_service import DCIFileService
+from .errors import report_tool_errors
 
 
 def register_file_tools(mcp: FastMCP) -> None:
@@ -46,7 +47,7 @@ def register_file_tools(mcp: FastMCP) -> None:
         Returns:
             JSON string with download status
         """
-        try:
+        with report_tool_errors(success=False, file_id=file_id):
             service = DCIFileService()
             resolved_path = service.download_file(job_id, file_id, output_path)
 
@@ -57,10 +58,5 @@ def register_file_tools(mcp: FastMCP) -> None:
                     "output_path": resolved_path,
                     "message": f"File downloaded successfully to {resolved_path}",
                 },
-                indent=2,
-            )
-        except Exception as e:
-            return json.dumps(
-                {"success": False, "file_id": file_id, "error": str(e)},
                 indent=2,
             )

@@ -308,6 +308,8 @@ The server includes Red Hat Support Case integration to retrieve case data from 
 
 ## Available Tools exposed by the MCP server
 
+Tool execution failures set the MCP `isError` flag. The text content includes a JSON error message for validation or service failures handled by the tool. Successful searches with no matches remain successful tool calls.
+
 The server provides tools for interacting with DCI API components:
 
 ### Component Tools

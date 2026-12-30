@@ -7,6 +7,7 @@ from fastmcp import FastMCP
 from pydantic import Field
 
 from ..services.jira_service import JiraService
+from .errors import report_tool_errors
 
 
 def register_jira_introspect_tools(mcp: FastMCP) -> None:
@@ -27,12 +28,10 @@ def register_jira_introspect_tools(mcp: FastMCP) -> None:
         Returns:
             JSON string with filter definition
         """
-        try:
+        with report_tool_errors():
             jira_service = JiraService()
             result = jira_service.get_filter(filter_id.strip())
             return json.dumps(result, indent=2)
-        except Exception as e:
-            return json.dumps({"error": str(e)}, indent=2)
 
     @mcp.tool()
     async def list_jira_favourite_filters() -> str:
@@ -44,12 +43,10 @@ def register_jira_introspect_tools(mcp: FastMCP) -> None:
         Returns:
             JSON string with list of favourite filters
         """
-        try:
+        with report_tool_errors():
             jira_service = JiraService()
             result = jira_service.get_favourite_filters()
             return json.dumps(result, indent=2)
-        except Exception as e:
-            return json.dumps({"error": str(e)}, indent=2)
 
     @mcp.tool()
     async def search_jira_filters(
@@ -68,12 +65,10 @@ def register_jira_introspect_tools(mcp: FastMCP) -> None:
         Returns:
             JSON string with list of matching filters
         """
-        try:
+        with report_tool_errors():
             jira_service = JiraService()
             result = jira_service.search_filters(filter_name.strip())
             return json.dumps(result, indent=2)
-        except Exception as e:
-            return json.dumps({"error": str(e)}, indent=2)
 
     @mcp.tool()
     async def list_jira_project_components(
@@ -90,13 +85,11 @@ def register_jira_introspect_tools(mcp: FastMCP) -> None:
         Returns:
             JSON string with list of project components
         """
-        try:
+        with report_tool_errors():
             project_key = project_key.strip().upper()
             jira_service = JiraService()
             result = jira_service.get_project_components(project_key)
             return json.dumps(result, indent=2)
-        except Exception as e:
-            return json.dumps({"error": str(e)}, indent=2)
 
     @mcp.tool()
     async def list_jira_project_versions(
@@ -113,13 +106,11 @@ def register_jira_introspect_tools(mcp: FastMCP) -> None:
         Returns:
             JSON string with list of project versions
         """
-        try:
+        with report_tool_errors():
             project_key = project_key.strip().upper()
             jira_service = JiraService()
             result = jira_service.get_project_versions(project_key)
             return json.dumps(result, indent=2)
-        except Exception as e:
-            return json.dumps({"error": str(e)}, indent=2)
 
     @mcp.tool()
     async def list_jira_issue_types_for_project(
@@ -136,13 +127,11 @@ def register_jira_introspect_tools(mcp: FastMCP) -> None:
         Returns:
             JSON string with list of issue types
         """
-        try:
+        with report_tool_errors():
             project_key = project_key.strip().upper()
             jira_service = JiraService()
             result = jira_service.get_issue_types_for_project(project_key)
             return json.dumps(result, indent=2)
-        except Exception as e:
-            return json.dumps({"error": str(e)}, indent=2)
 
     @mcp.tool()
     async def list_jira_issue_link_types() -> str:
@@ -158,12 +147,10 @@ def register_jira_introspect_tools(mcp: FastMCP) -> None:
         Returns:
             JSON string with list of link types
         """
-        try:
+        with report_tool_errors():
             jira_service = JiraService()
             result = jira_service.get_issue_link_types()
             return json.dumps(result, indent=2)
-        except Exception as e:
-            return json.dumps({"error": str(e)}, indent=2)
 
     @mcp.tool()
     async def list_jira_boards(
@@ -203,7 +190,7 @@ def register_jira_introspect_tools(mcp: FastMCP) -> None:
         Returns:
             JSON string with total count and list of boards
         """
-        try:
+        with report_tool_errors():
             pk = project_key.strip().upper() if project_key else None
             jira_service = JiraService()
             result = jira_service.get_boards(
@@ -214,8 +201,6 @@ def register_jira_introspect_tools(mcp: FastMCP) -> None:
                 start_at=offset,
             )
             return json.dumps(result, indent=2)
-        except Exception as e:
-            return json.dumps({"error": str(e)}, indent=2)
 
     @mcp.tool()
     async def list_jira_sprints(
@@ -253,7 +238,7 @@ def register_jira_introspect_tools(mcp: FastMCP) -> None:
         Returns:
             JSON string with total count and list of sprints
         """
-        try:
+        with report_tool_errors():
             jira_service = JiraService()
             result = jira_service.get_sprints(
                 board_id=board_id,
@@ -262,5 +247,3 @@ def register_jira_introspect_tools(mcp: FastMCP) -> None:
                 start_at=offset,
             )
             return json.dumps(result, indent=2)
-        except Exception as e:
-            return json.dumps({"error": str(e)}, indent=2)

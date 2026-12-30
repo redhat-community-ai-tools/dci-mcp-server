@@ -19,9 +19,11 @@ import json
 from unittest.mock import MagicMock, patch
 
 import pytest
-from fastmcp import Client
+from fastmcp import Client, FastMCP
 
 from mcp_server.services.dci_base_service import DCIBaseService
+from mcp_server.tools.google_drive_tools import register_google_drive_tools
+from mcp_server.tools.jira_write_tools import register_jira_write_tools
 
 
 def _response(status, text, json_value=None):
@@ -81,9 +83,73 @@ async def test_search_dci_jobs_reports_the_cause_not_only_the_summary(server):
         }
         async with Client(server) as client:
             result = await client.call_tool(
-                "search_dci_jobs", {"query": "(status='failure')"}
+                "search_dci_jobs", {"query": "(status='failure')"}, raise_on_error=False
             )
 
+    assert result.is_error
     reported = json.dumps(json.loads(result.content[0].text))
     assert "Failed to list jobs." in reported
     assert "502" in reported and "Bad Gateway" in reported
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("name", "service_type", "method"),
+    [
+        ("query_dci_teams", "team_tools.DCITeamService", "query_teams"),
+        ("query_dci_remotecis", "remoteci_tools.DCIRemoteCIService", "query_remotecis"),
+        (
+            "query_dci_components",
+            "component_tools.DCIComponentService",
+            "query_components",
+        ),
+    ],
+)
+async def test_dci_collection_service_error(server, name, service_type, method):
+    """Service error dictionaries must survive field filtering as MCP errors."""
+    failure = {"error": "HTTP 503", "message": "Service unavailable"}
+    with patch(f"mcp_server.tools.{service_type}") as service:
+        getattr(service.return_value, method).return_value = failure
+        async with Client(server) as client:
+            result = await client.call_tool(
+                name, {"query": "ilike(name,%)"}, raise_on_error=False
+            )
+    assert result.is_error
+    assert json.loads(result.content[0].text) == failure
+
+
+@pytest.mark.unit
+async def test_jira_update_without_fields_is_error():
+    """Reject an empty update before contacting Jira."""
+    server = FastMCP("test")
+    register_jira_write_tools(server)
+    async with Client(server) as client:
+        result = await client.call_tool(
+            "update_jira_ticket", {"ticket_key": "TEST-1"}, raise_on_error=False
+        )
+    assert result.is_error
+    assert json.loads(result.content[0].text) == {
+        "error": "At least one field must be provided to update."
+    }
+
+
+@pytest.mark.unit
+async def test_folder_lookup_distinguishes_missing_folder_from_service_failure():
+    """Clients can tell a successful empty lookup from an upstream failure."""
+    server = FastMCP("test")
+    register_google_drive_tools(server)
+    with patch("mcp_server.tools.google_drive_tools.GoogleDriveService") as service:
+        service.return_value.find_folder_by_name.side_effect = [
+            None,
+            RuntimeError("unavailable"),
+        ]
+        async with Client(server) as client:
+            args = {"folder_name": "test-folder"}
+            missing = await client.call_tool("find_folder_by_name", args)
+            failed = await client.call_tool(
+                "find_folder_by_name", args, raise_on_error=False
+            )
+    assert not missing.is_error
+    assert json.loads(missing.content[0].text)["found"] is False
+    assert failed.is_error
+    assert json.loads(failed.content[0].text) == {"error": "unavailable"}

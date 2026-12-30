@@ -20,10 +20,10 @@ import re
 from typing import Annotated, Any
 
 from fastmcp import FastMCP
-from fastmcp.exceptions import ToolError
 from pydantic import Field
 
 from ..services.support_case_service import SupportCaseService
+from .errors import report_tool_errors
 
 
 def validate_advisory_id(advisory_id: str) -> str:
@@ -136,11 +136,9 @@ def register_support_case_tools(mcp: FastMCP) -> None:
         Returns:
             Case data as JSON text and MCP structured content.
         """
-        try:
+        with report_tool_errors():
             normalized_case = validate_case_number(case_number)
             return await SupportCaseService().get_case(normalized_case)
-        except Exception as e:
-            raise ToolError(json.dumps({"error": str(e)}, indent=2)) from e
 
     @mcp.tool()
     async def get_support_case_comments(
@@ -193,18 +191,13 @@ def register_support_case_tools(mcp: FastMCP) -> None:
         Returns:
             JSON string with comments data
         """
-        try:
+        with report_tool_errors():
             normalized_case = validate_case_number(case_number)
             service = SupportCaseService()
             comments = await service.get_case_comments(
                 normalized_case, start_date, end_date
             )
             return json.dumps(comments, indent=2)
-
-        except ValueError as e:
-            return json.dumps({"error": str(e)}, indent=2)
-        except Exception as e:
-            return json.dumps({"error": str(e)}, indent=2)
 
     @mcp.tool()
     async def list_support_case_attachments(
@@ -238,16 +231,11 @@ def register_support_case_tools(mcp: FastMCP) -> None:
         Returns:
             JSON string with attachment metadata
         """
-        try:
+        with report_tool_errors():
             normalized_case = validate_case_number(case_number)
             service = SupportCaseService()
             attachments = await service.list_case_attachments(normalized_case)
             return json.dumps(attachments, indent=2)
-
-        except ValueError as e:
-            return json.dumps({"error": str(e)}, indent=2)
-        except Exception as e:
-            return json.dumps({"error": str(e)}, indent=2)
 
     @mcp.tool()
     async def get_errata(
@@ -297,13 +285,8 @@ def register_support_case_tools(mcp: FastMCP) -> None:
         Returns:
             JSON string with errata details
         """
-        try:
+        with report_tool_errors():
             normalized_id = validate_advisory_id(advisory_id)
             service = SupportCaseService()
             errata_data = await service.get_errata(normalized_id)
             return json.dumps(errata_data, indent=2)
-
-        except ValueError as e:
-            return json.dumps({"error": str(e)}, indent=2)
-        except Exception as e:
-            return json.dumps({"error": str(e)}, indent=2)

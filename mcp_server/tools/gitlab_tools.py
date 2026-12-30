@@ -8,6 +8,7 @@ from fastmcp import FastMCP
 from pydantic import Field
 
 from ..services.gitlab_service import GitLabService
+from .errors import report_tool_errors
 
 
 def validate_project_path(project_path: str) -> str:
@@ -141,7 +142,7 @@ def register_gitlab_tools(mcp: FastMCP) -> None:
         Returns:
             JSON string with total_count and items array
         """
-        try:
+        with report_tool_errors():
             normalized_project = validate_project_path(project)
             gitlab_service = GitLabService(gitlab_url=gitlab_url)
 
@@ -161,11 +162,6 @@ def register_gitlab_tools(mcp: FastMCP) -> None:
             )
 
             return json.dumps(results, indent=2)
-
-        except ValueError as e:
-            return json.dumps({"error": str(e)}, indent=2)
-        except Exception as e:
-            return json.dumps({"error": str(e)}, indent=2)
 
     @mcp.tool()
     async def get_gitlab_issue(
@@ -254,7 +250,7 @@ def register_gitlab_tools(mcp: FastMCP) -> None:
         Returns:
             JSON string with comprehensive issue data
         """
-        try:
+        with report_tool_errors():
             normalized_project = validate_project_path(project)
             gitlab_service = GitLabService(gitlab_url=gitlab_url)
 
@@ -263,11 +259,6 @@ def register_gitlab_tools(mcp: FastMCP) -> None:
             )
 
             return json.dumps(issue_data, indent=2)
-
-        except ValueError as e:
-            return json.dumps({"error": str(e)}, indent=2)
-        except Exception as e:
-            return json.dumps({"error": str(e)}, indent=2)
 
     @mcp.tool()
     async def search_gitlab_merge_requests(
@@ -367,7 +358,7 @@ def register_gitlab_tools(mcp: FastMCP) -> None:
         Returns:
             JSON string with total_count and items array
         """
-        try:
+        with report_tool_errors():
             normalized_project = validate_project_path(project)
             gitlab_service = GitLabService(gitlab_url=gitlab_url)
 
@@ -387,11 +378,6 @@ def register_gitlab_tools(mcp: FastMCP) -> None:
             )
 
             return json.dumps(results, indent=2)
-
-        except ValueError as e:
-            return json.dumps({"error": str(e)}, indent=2)
-        except Exception as e:
-            return json.dumps({"error": str(e)}, indent=2)
 
     @mcp.tool()
     async def get_gitlab_mr_diff(
@@ -486,7 +472,7 @@ def register_gitlab_tools(mcp: FastMCP) -> None:
         Returns:
             JSON string with MR diff data
         """
-        try:
+        with report_tool_errors():
             normalized_project = validate_project_path(project)
             gitlab_service = GitLabService(gitlab_url=gitlab_url)
             mr_diff = gitlab_service.get_mr_diff(
@@ -497,11 +483,6 @@ def register_gitlab_tools(mcp: FastMCP) -> None:
                 context_lines=context_lines,
             )
             return json.dumps(mr_diff, indent=2)
-
-        except ValueError as e:
-            return json.dumps({"error": str(e)}, indent=2)
-        except Exception as e:
-            return json.dumps({"error": str(e)}, indent=2)
 
     @mcp.tool()
     async def get_gitlab_project_info(
@@ -557,13 +538,8 @@ def register_gitlab_tools(mcp: FastMCP) -> None:
         Returns:
             JSON string with project information
         """
-        try:
+        with report_tool_errors():
             normalized_project = validate_project_path(project)
             gitlab_service = GitLabService(gitlab_url=gitlab_url)
             project_info = gitlab_service.get_project_info(normalized_project)
             return json.dumps(project_info, indent=2)
-
-        except ValueError as e:
-            return json.dumps({"error": str(e)}, indent=2)
-        except Exception as e:
-            return json.dumps({"error": str(e)}, indent=2)

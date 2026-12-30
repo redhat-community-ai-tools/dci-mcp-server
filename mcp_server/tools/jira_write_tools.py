@@ -7,6 +7,7 @@ from fastmcp import FastMCP
 from pydantic import Field
 
 from ..services.jira_service import JiraService
+from .errors import report_tool_errors
 from .jira_tools import validate_ticket_key
 
 
@@ -72,7 +73,7 @@ def register_jira_write_tools(mcp: FastMCP) -> None:
         Returns:
             JSON string with created ticket data
         """
-        try:
+        with report_tool_errors():
             project_key = project_key.strip().upper()
             jira_service = JiraService()
             result = jira_service.create_issue(
@@ -86,8 +87,6 @@ def register_jira_write_tools(mcp: FastMCP) -> None:
                 assignee=assignee,
             )
             return json.dumps(result, indent=2)
-        except Exception as e:
-            return json.dumps({"error": str(e)}, indent=2)
 
     @mcp.tool()
     async def update_jira_ticket(
@@ -177,7 +176,7 @@ def register_jira_write_tools(mcp: FastMCP) -> None:
         Returns:
             JSON string with update result
         """
-        try:
+        with report_tool_errors():
             normalized_key = validate_ticket_key(ticket_key)
 
             # Verify at least one field is provided
@@ -194,10 +193,7 @@ def register_jira_write_tools(mcp: FastMCP) -> None:
                     custom_fields,
                 ]
             ):
-                return json.dumps(
-                    {"error": "At least one field must be provided to update."},
-                    indent=2,
-                )
+                raise ValueError("At least one field must be provided to update.")
 
             jira_service = JiraService()
             result = jira_service.update_issue(
@@ -212,10 +208,6 @@ def register_jira_write_tools(mcp: FastMCP) -> None:
                 custom_fields=custom_fields,
             )
             return json.dumps(result, indent=2)
-        except ValueError as e:
-            return json.dumps({"error": str(e)}, indent=2)
-        except Exception as e:
-            return json.dumps({"error": str(e)}, indent=2)
 
     @mcp.tool()
     async def add_jira_comment(
@@ -246,15 +238,11 @@ def register_jira_write_tools(mcp: FastMCP) -> None:
         Returns:
             JSON string with comment data
         """
-        try:
+        with report_tool_errors():
             normalized_key = validate_ticket_key(ticket_key)
             jira_service = JiraService()
             result = jira_service.add_comment(normalized_key, body)
             return json.dumps(result, indent=2)
-        except ValueError as e:
-            return json.dumps({"error": str(e)}, indent=2)
-        except Exception as e:
-            return json.dumps({"error": str(e)}, indent=2)
 
     @mcp.tool()
     async def add_jira_weblink(
@@ -291,15 +279,11 @@ def register_jira_write_tools(mcp: FastMCP) -> None:
         Returns:
             JSON string with link data
         """
-        try:
+        with report_tool_errors():
             normalized_key = validate_ticket_key(ticket_key)
             jira_service = JiraService()
             result = jira_service.add_weblink(normalized_key, url, title)
             return json.dumps(result, indent=2)
-        except ValueError as e:
-            return json.dumps({"error": str(e)}, indent=2)
-        except Exception as e:
-            return json.dumps({"error": str(e)}, indent=2)
 
     @mcp.tool()
     async def add_jira_issue_link(
@@ -352,7 +336,7 @@ def register_jira_write_tools(mcp: FastMCP) -> None:
         Returns:
             JSON string with link data
         """
-        try:
+        with report_tool_errors():
             normalized_key = validate_ticket_key(ticket_key)
             normalized_target = validate_ticket_key(target_ticket_key)
             jira_service = JiraService()
@@ -360,10 +344,6 @@ def register_jira_write_tools(mcp: FastMCP) -> None:
                 link_type, normalized_key, normalized_target
             )
             return json.dumps(result, indent=2)
-        except ValueError as e:
-            return json.dumps({"error": str(e)}, indent=2)
-        except Exception as e:
-            return json.dumps({"error": str(e)}, indent=2)
 
     @mcp.tool()
     async def list_jira_custom_field_options(
@@ -407,15 +387,11 @@ def register_jira_write_tools(mcp: FastMCP) -> None:
         Returns:
             JSON string with field options
         """
-        try:
+        with report_tool_errors():
             normalized_key = validate_ticket_key(ticket_key)
             jira_service = JiraService()
             result = jira_service.get_forge_field_options(normalized_key, field_id)
             return json.dumps(result, indent=2)
-        except ValueError as e:
-            return json.dumps({"error": str(e)}, indent=2)
-        except Exception as e:
-            return json.dumps({"error": str(e)}, indent=2)
 
     @mcp.tool()
     async def list_jira_transitions(
@@ -445,12 +421,8 @@ def register_jira_write_tools(mcp: FastMCP) -> None:
         Returns:
             JSON string with available transitions
         """
-        try:
+        with report_tool_errors():
             normalized_key = validate_ticket_key(ticket_key)
             jira_service = JiraService()
             result = jira_service.get_transitions(normalized_key)
             return json.dumps(result, indent=2)
-        except ValueError as e:
-            return json.dumps({"error": str(e)}, indent=2)
-        except Exception as e:
-            return json.dumps({"error": str(e)}, indent=2)
