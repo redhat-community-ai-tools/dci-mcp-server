@@ -1,5 +1,11 @@
 # DCI MCP Server - Change Log
 
+## [2026-12-30]
+
+### Fixes
+
+- Use the Red Hat Case Management v3 API to retrieve support cases, comments, and attachment metadata.
+
 ## [2026-11-19]
 
 ### Improvements

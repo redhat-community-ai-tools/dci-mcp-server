@@ -44,11 +44,9 @@ jobs:
       - name: Run security scanning
         run: uv run bandit -r mcp_server/ -c pyproject.toml
 
-      - name: Run unit tests
-        run: uv run pytest tests/ -v -m "unit"
-        # Note: Integration tests are not run in CI as they require DCI credentials
-        # Run integration tests locally with: uv run pytest tests/ -v -m "integration"
-        # Or use: bash scripts/run-checks.sh (runs all tests including integration)
+      - name: Run offline tests
+        run: uv run pytest tests/ -v -m "not integration and not eval and not rca_eval"
+        # Live integration and evaluation tests require external credentials.
 
   container-build:
     runs-on: ubuntu-latest

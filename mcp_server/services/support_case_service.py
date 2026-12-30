@@ -31,7 +31,7 @@ class SupportCaseService:
         "https://sso.redhat.com/auth/realms/redhat-external"
         "/protocol/openid-connect/token"
     )
-    BASE_URL = "https://access.redhat.com/hydra/rest"
+    BASE_URL = "https://api.access.redhat.com/support"
     RHSM_BASE_URL = "https://api.access.redhat.com/management/v1"
 
     def __init__(self) -> None:
@@ -117,7 +117,7 @@ class SupportCaseService:
             Exception: If the API call fails
         """
         try:
-            response = await self._request("GET", f"/v1/cases/{case_number}")
+            response = await self._request("GET", f"/v3/cases/{case_number}")
 
             if response.status_code == 404:
                 raise Exception(f"Case {case_number} not found")
@@ -170,7 +170,7 @@ class SupportCaseService:
                 params["endDate"] = end_date
 
             response = await self._request(
-                "GET", f"/v1/cases/{case_number}/comments", params=params
+                "GET", f"/v3/cases/{case_number}/comments", params=params
             )
 
             if response.status_code == 404:
@@ -208,7 +208,9 @@ class SupportCaseService:
             Exception: If the API call fails
         """
         try:
-            response = await self._request("GET", f"/cases/{case_number}/attachments/")
+            response = await self._request(
+                "GET", f"/v3/cases/{case_number}/attachments"
+            )
 
             if response.status_code == 404:
                 raise Exception(f"Case {case_number} not found")
