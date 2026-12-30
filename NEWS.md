@@ -2,6 +2,10 @@
 
 ## [2026-12-30]
 
+### Dependencies
+
+- Refresh Python dependencies, including FastMCP 4.2.12 and MCP 2.4.1. Both container images now use uv 0.14.0.
+
 ### Fixes
 
 - Use the Red Hat Case Management v3 API to retrieve support cases, comments, and attachment metadata.

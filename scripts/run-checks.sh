@@ -124,7 +124,7 @@ if [ "$RUN_CONTAINER" = true ]; then
         exit 1
     fi
 
-    SMOKE_TEST='uv run python -c "from mcp_server.main import create_server; s = create_server(); print(s.name)"'
+    SMOKE_TEST='/app/.venv/bin/python -c "from mcp_server.main import create_server; s = create_server(); print(s.name)"'
 
     echo "🐳 Building container image (stdio)..."
     $CONTAINER_CMD build -t dci-mcp-server-test -f Containerfile . || {
@@ -132,7 +132,7 @@ if [ "$RUN_CONTAINER" = true ]; then
         exit 1
     }
     echo "🔬 Smoke-testing container image (stdio)..."
-    $CONTAINER_CMD run --rm dci-mcp-server-test sh -c "$SMOKE_TEST" || {
+    $CONTAINER_CMD run --rm --network none dci-mcp-server-test sh -c "$SMOKE_TEST" || {
         echo "❌ Container smoke test failed (stdio)"
         exit 1
     }
@@ -143,7 +143,7 @@ if [ "$RUN_CONTAINER" = true ]; then
         exit 1
     }
     echo "🔬 Smoke-testing container image (SSE)..."
-    $CONTAINER_CMD run --rm dci-mcp-server-sse-test sh -c "$SMOKE_TEST" || {
+    $CONTAINER_CMD run --rm --network none dci-mcp-server-sse-test sh -c "$SMOKE_TEST" || {
         echo "❌ Container smoke test failed (SSE)"
         exit 1
     }
