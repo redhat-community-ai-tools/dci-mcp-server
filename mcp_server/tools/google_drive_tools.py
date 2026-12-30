@@ -7,6 +7,7 @@ from fastmcp import FastMCP
 from pydantic import Field
 
 from ..services.google_drive_service import GoogleDriveService
+from .errors import report_tool_errors
 
 
 def register_google_drive_tools(mcp: FastMCP) -> None:
@@ -49,14 +50,12 @@ def register_google_drive_tools(mcp: FastMCP) -> None:
         Returns:
             JSON string with the created document information including ID and URL
         """
-        try:
+        with report_tool_errors():
             service = GoogleDriveService()
             result = service.create_google_doc_from_markdown(
                 markdown_content, doc_title, folder_id, folder_name
             )
             return json.dumps(result, indent=2)
-        except Exception as e:
-            return json.dumps({"error": str(e)}, indent=2)
 
     @mcp.tool()
     async def create_google_doc_from_file(
@@ -96,14 +95,12 @@ def register_google_drive_tools(mcp: FastMCP) -> None:
         Returns:
             JSON string with the created document information including ID and URL
         """
-        try:
+        with report_tool_errors():
             service = GoogleDriveService()
             result = service.create_google_doc_from_file(
                 file_path, doc_title, folder_id, folder_name
             )
             return json.dumps(result, indent=2)
-        except Exception as e:
-            return json.dumps({"error": str(e)}, indent=2)
 
     @mcp.tool()
     async def list_google_docs(
@@ -130,12 +127,10 @@ def register_google_drive_tools(mcp: FastMCP) -> None:
         Returns:
             JSON string with list of document information
         """
-        try:
+        with report_tool_errors():
             service = GoogleDriveService()
             result = service.list_documents(query, max_results)
             return json.dumps({"documents": result, "count": len(result)}, indent=2)
-        except Exception as e:
-            return json.dumps({"error": str(e)}, indent=2)
 
     @mcp.tool()
     async def convert_dci_report_to_google_doc(
@@ -175,14 +170,12 @@ def register_google_drive_tools(mcp: FastMCP) -> None:
         Returns:
             JSON string with the created document information including ID and URL
         """
-        try:
+        with report_tool_errors():
             service = GoogleDriveService()
             result = service.create_google_doc_from_file(
                 report_path, doc_title, folder_id, folder_name
             )
             return json.dumps(result, indent=2)
-        except Exception as e:
-            return json.dumps({"error": str(e)}, indent=2)
 
     @mcp.tool()
     async def find_folder_by_name(
@@ -205,7 +198,7 @@ def register_google_drive_tools(mcp: FastMCP) -> None:
         Returns:
             JSON string with folder information including ID and location details
         """
-        try:
+        with report_tool_errors():
             service = GoogleDriveService()
             folder_id = service.find_folder_by_name(folder_name, include_shared_drives)
 
@@ -226,5 +219,3 @@ def register_google_drive_tools(mcp: FastMCP) -> None:
                     },
                     indent=2,
                 )
-        except Exception as e:
-            return json.dumps({"error": str(e)}, indent=2)

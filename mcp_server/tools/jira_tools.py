@@ -8,6 +8,7 @@ from fastmcp import FastMCP
 from pydantic import Field
 
 from ..services.jira_service import JiraService
+from .errors import report_tool_errors
 
 
 def validate_ticket_key(ticket_key: str) -> str:
@@ -124,7 +125,7 @@ def register_jira_tools(mcp: FastMCP) -> None:
         Returns:
             JSON string with comprehensive ticket data
         """
-        try:
+        with report_tool_errors():
             # Validate and normalize ticket key
             normalized_key = validate_ticket_key(ticket_key)
 
@@ -137,11 +138,6 @@ def register_jira_tools(mcp: FastMCP) -> None:
             )
 
             return json.dumps(ticket_data, indent=2)
-
-        except ValueError as e:
-            return json.dumps({"error": str(e)}, indent=2)
-        except Exception as e:
-            return json.dumps({"error": str(e)}, indent=2)
 
     @mcp.tool()
     async def search_jira_tickets(
@@ -224,7 +220,7 @@ def register_jira_tools(mcp: FastMCP) -> None:
         Returns:
             JSON string with total_count and items array
         """
-        try:
+        with report_tool_errors():
             # Initialize Jira service
             jira_service = JiraService()
 
@@ -232,9 +228,6 @@ def register_jira_tools(mcp: FastMCP) -> None:
             results = jira_service.search_tickets(jql, max_results, offset)
 
             return json.dumps(results, indent=2)
-
-        except Exception as e:
-            return json.dumps({"error": str(e)}, indent=2)
 
     @mcp.tool()
     async def count_jira_tickets(
@@ -263,12 +256,10 @@ def register_jira_tools(mcp: FastMCP) -> None:
         Returns:
             JSON string with count
         """
-        try:
+        with report_tool_errors():
             jira_service = JiraService()
             count = jira_service.count_tickets(jql)
             return json.dumps({"count": count})
-        except Exception as e:
-            return json.dumps({"error": str(e)})
 
     @mcp.tool()
     async def get_jira_project_info(
@@ -307,7 +298,7 @@ def register_jira_tools(mcp: FastMCP) -> None:
         Returns:
             JSON string with project information
         """
-        try:
+        with report_tool_errors():
             # Normalize project key
             project_key = project_key.strip().upper()
 
@@ -318,9 +309,6 @@ def register_jira_tools(mcp: FastMCP) -> None:
             project_info = jira_service.get_project_info(project_key)
 
             return json.dumps(project_info, indent=2)
-
-        except Exception as e:
-            return json.dumps({"error": str(e)}, indent=2)
 
     @mcp.tool()
     async def search_jira_child_tickets(
@@ -396,7 +384,7 @@ def register_jira_tools(mcp: FastMCP) -> None:
         Returns:
             JSON string with hierarchical ticket data
         """
-        try:
+        with report_tool_errors():
             jira_service = JiraService()
             results = jira_service.search_child_tickets(
                 parent_jql=parent_jql,
@@ -407,5 +395,3 @@ def register_jira_tools(mcp: FastMCP) -> None:
                 max_results=max_results,
             )
             return json.dumps(results, indent=2)
-        except Exception as e:
-            return json.dumps({"error": str(e)}, indent=2)

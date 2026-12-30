@@ -235,8 +235,9 @@ async def test_file_download_tools(mcp_client):
             "file_id": "dummy-file-id",
             "output_path": temp_file,
         },
+        raise_on_error=False,
     )
-    # This should return an error since the job/file don't exist, but not crash
+    assert result.is_error
     data = parse_response(result)
     assert "error" in data  # Should return an error for non-existent job/file
 
@@ -303,10 +304,12 @@ async def test_error_handling(mcp_client):
     """Test error handling for invalid tool calls."""
     # Test calling a tool with a query that might return an error
     result = await mcp_client.call_tool(
-        "search_dci_jobs", {"query": "invalid_syntax_query", "limit": 1}
+        "search_dci_jobs",
+        {"query": "invalid_syntax_query", "limit": 1},
+        raise_on_error=False,
     )
     # This should return an error for invalid syntax
-    assert not result.is_error  # The tool should handle the error gracefully
+    assert result.is_error
 
     data = parse_response(result)
     # Should return an error message for invalid syntax
@@ -316,13 +319,11 @@ async def test_error_handling(mcp_client):
 @pytest.mark.integration
 async def test_no_result(mcp_client):
     """Test no result job tool calls."""
-    # Test calling a tool with a query that might return an error
     result = await mcp_client.call_tool(
         "search_dci_jobs",
         {"query": "(created_at>='2100-01-01')", "limit": 1},
     )
-    # This should return an error for invalid syntax
-    assert not result.is_error  # The tool should handle the error gracefully
+    assert not result.is_error
 
     data = parse_response(result)
     # Should return no error and an empty hits array

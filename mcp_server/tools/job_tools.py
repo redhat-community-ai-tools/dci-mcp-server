@@ -19,9 +19,11 @@ import json
 from typing import Annotated
 
 from fastmcp import FastMCP
+from fastmcp.exceptions import ToolError
 from pydantic import Field
 
 from ..services.dci_job_service import DCIJobService
+from .errors import report_tool_errors
 
 
 def register_job_tools(mcp: FastMCP) -> None:
@@ -440,7 +442,7 @@ def register_job_tools(mcp: FastMCP) -> None:
         }
         ```
         """
-        try:
+        with report_tool_errors():
             service = DCIJobService()
 
             # DCI server requires limit >= 1 to return aggregations
@@ -461,11 +463,11 @@ def register_job_tools(mcp: FastMCP) -> None:
 
             # manage error message from the service: keep the cause, so a
             # transient gateway error can be told from bad credentials
-            if "message" in result:
+            if "error" in result or "message" in result:
                 failure = {"error": result.get("message", "Unknown error")}
                 if result.get("error"):
                     failure["cause"] = result["error"]
-                return json.dumps(failure, indent=2)
+                raise ToolError(json.dumps(failure, indent=2))
 
             # If aggregations were requested, return both aggregations and hits
             if aggs is not None:
@@ -510,8 +512,6 @@ def register_job_tools(mcp: FastMCP) -> None:
                     result["hits"]["hits"] = []
 
             return json.dumps(result.get("hits", []))
-        except Exception as e:
-            return json.dumps({"error": str(e)}, indent=2)
 
 
 # job_tools.py ends here

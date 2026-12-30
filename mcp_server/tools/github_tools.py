@@ -8,6 +8,7 @@ from fastmcp import FastMCP
 from pydantic import Field
 
 from ..services.github_service import GitHubService
+from .errors import report_tool_errors
 
 
 def validate_repo_name(repo_name: str) -> str:
@@ -157,7 +158,7 @@ def register_github_tools(mcp: FastMCP) -> None:
         Returns:
             JSON string with total_count and items array
         """
-        try:
+        with report_tool_errors():
             # Initialize GitHub service
             github_service = GitHubService()
 
@@ -165,9 +166,6 @@ def register_github_tools(mcp: FastMCP) -> None:
             results = github_service.search_issues(query, max_results, offset)
 
             return json.dumps(results, indent=2)
-
-        except Exception as e:
-            return json.dumps({"error": str(e)}, indent=2)
 
     @mcp.tool()
     async def get_github_issue(
@@ -250,7 +248,7 @@ def register_github_tools(mcp: FastMCP) -> None:
         Returns:
             JSON string with comprehensive issue/PR data
         """
-        try:
+        with report_tool_errors():
             # Validate and normalize repository name
             normalized_repo = validate_repo_name(repo)
 
@@ -263,11 +261,6 @@ def register_github_tools(mcp: FastMCP) -> None:
             )
 
             return json.dumps(issue_data, indent=2)
-
-        except ValueError as e:
-            return json.dumps({"error": str(e)}, indent=2)
-        except Exception as e:
-            return json.dumps({"error": str(e)}, indent=2)
 
     @mcp.tool()
     async def get_github_repository_info(
@@ -315,7 +308,7 @@ def register_github_tools(mcp: FastMCP) -> None:
         Returns:
             JSON string with repository information
         """
-        try:
+        with report_tool_errors():
             # Validate and normalize repository name
             normalized_repo = validate_repo_name(repo)
 
@@ -326,11 +319,6 @@ def register_github_tools(mcp: FastMCP) -> None:
             repo_info = github_service.get_repository_info(normalized_repo)
 
             return json.dumps(repo_info, indent=2)
-
-        except ValueError as e:
-            return json.dumps({"error": str(e)}, indent=2)
-        except Exception as e:
-            return json.dumps({"error": str(e)}, indent=2)
 
     @mcp.tool()
     async def get_github_rate_limit() -> str:
@@ -357,12 +345,10 @@ def register_github_tools(mcp: FastMCP) -> None:
         Returns:
             JSON string with rate limit status
         """
-        try:
+        with report_tool_errors():
             github_service = GitHubService()
             status = github_service.get_rate_limit_status()
             return json.dumps(status, indent=2)
-        except Exception as e:
-            return json.dumps({"error": str(e)}, indent=2)
 
     @mcp.tool()
     async def get_github_pr_diff(
@@ -447,18 +433,13 @@ def register_github_tools(mcp: FastMCP) -> None:
         Returns:
             JSON string with PR diff data
         """
-        try:
+        with report_tool_errors():
             normalized_repo = validate_repo_name(repo)
             github_service = GitHubService()
             pr_diff = github_service.get_pr_diff(
                 normalized_repo, pull_number, max_files, offset
             )
             return json.dumps(pr_diff, indent=2)
-
-        except ValueError as e:
-            return json.dumps({"error": str(e)}, indent=2)
-        except Exception as e:
-            return json.dumps({"error": str(e)}, indent=2)
 
     @mcp.tool()
     async def get_github_pr_checks(
@@ -523,13 +504,8 @@ def register_github_tools(mcp: FastMCP) -> None:
         Returns:
             JSON string with PR check status data
         """
-        try:
+        with report_tool_errors():
             normalized_repo = validate_repo_name(repo)
             github_service = GitHubService()
             pr_checks = github_service.get_pr_checks(normalized_repo, pull_number)
             return json.dumps(pr_checks, indent=2)
-
-        except ValueError as e:
-            return json.dumps({"error": str(e)}, indent=2)
-        except Exception as e:
-            return json.dumps({"error": str(e)}, indent=2)

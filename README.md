@@ -308,6 +308,8 @@ The server includes Red Hat Support Case integration to retrieve case data from 
 
 ## Available Tools exposed by the MCP server
 
+Tool execution failures set the MCP `isError` flag. The text content includes a JSON error message for validation or service failures handled by the tool. Successful searches with no matches remain successful tool calls.
+
 The server provides tools for interacting with DCI API components:
 
 ### Component Tools
@@ -375,6 +377,8 @@ Enabled by default. Set `DATE_TOOLS_ENABLED=false` to disable.
 - `get_support_case_comments(case_number, start_date?, end_date?)`: Get comments for a case with optional date filtering
 - `list_support_case_attachments(case_number)`: List attachment metadata for a case
 - `get_errata(advisory_id)`: Get Red Hat errata/advisory details (RHSA, RHBA, RHEA)
+
+`get_support_case` returns the case object in `structuredContent` and as JSON text in `content`. Failed lookups set `isError` to `true` and include a JSON error message in `content`.
 
 **Note**: Support Case tools require `OFFLINE_TOKEN` environment variable to be set.
 

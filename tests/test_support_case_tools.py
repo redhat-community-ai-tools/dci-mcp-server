@@ -15,12 +15,15 @@
 
 """Unit tests for Red Hat Support Case tools and service."""
 
+import json
 from unittest.mock import AsyncMock, patch
 
 import httpx
 import pytest
+from fastmcp import Client, FastMCP
 
 from mcp_server.tools.support_case_tools import (
+    register_support_case_tools,
     validate_advisory_id,
     validate_case_number,
 )
@@ -233,6 +236,53 @@ def _mock_response(status_code: int, json_data: dict | list) -> httpx.Response:
 def mock_env(monkeypatch):
     """Set OFFLINE_TOKEN env var for service instantiation."""
     monkeypatch.setenv("OFFLINE_TOKEN", "test-offline-token")
+
+
+@pytest.fixture
+def case_server():
+    """Expose the registered tools to an in-process MCP client."""
+    server = FastMCP("support-case-test")
+    register_support_case_tools(server)
+    return server
+
+
+async def test_case_tool_returns_structured_data_and_json_text(case_server, mock_env):
+    """Both representations contain the full case, including its portal URL."""
+    with patch(
+        "mcp_server.services.support_case_service.SupportCaseService._request",
+        return_value=_mock_response(200, SAMPLE_CASE_RESPONSE),
+    ):
+        async with Client(case_server) as client:
+            result = await client.call_tool(
+                "get_support_case", {"case_number": "01234567"}
+            )
+
+    expected = {
+        **SAMPLE_CASE_RESPONSE,
+        "url": "https://access.redhat.com/support/cases/#/case/01234567",
+    }
+    assert not result.is_error
+    assert result.structured_content == expected
+    assert json.loads(result.content[0].text) == expected
+
+
+@pytest.mark.parametrize(
+    ("status", "message"),
+    [(403, "Access denied for case 01234567"), (404, "Case 01234567 not found")],
+)
+async def test_case_tool_reports_lookup_error(case_server, mock_env, status, message):
+    """Clients can detect a failed lookup and read the original JSON error."""
+    with patch(
+        "mcp_server.services.support_case_service.SupportCaseService._request",
+        return_value=_mock_response(status, {}),
+    ):
+        async with Client(case_server) as client:
+            result = await client.call_tool(
+                "get_support_case", {"case_number": "01234567"}, raise_on_error=False
+            )
+
+    assert result.is_error
+    assert message in json.loads(result.content[0].text)["error"]
 
 
 @pytest.mark.asyncio
