@@ -1,8 +1,11 @@
 # Single-stage build
-FROM python:3.14-slim@sha256:cea0e6040540fb2b965b6e7fb5ffa00871e632eef63719f0ea54bca189ce14a6
+FROM python:3.14-slim@sha256:6d1ef73b35eb9aa9e2e268517bc82e2e8ec7a74dbac397b46c70b020331084d0
 
 # Install uv for dependency management
-COPY --from=ghcr.io/astral-sh/uv:0.11.33@sha256:77280f2f771df71f90786c314fe1bbc1e023feac652969bbf139c280babf2eb7 /uv /uvx /bin/
+COPY --from=ghcr.io/astral-sh/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f /uv /uvx /bin/
+
+# uv manages this image. Remove the base pip and its vendored setuptools.
+RUN uv pip uninstall --system pip
 
 # Patch OS packages to fix base-image CVEs
 RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
@@ -28,4 +31,4 @@ RUN groupadd --gid 1001 mcp && \
 USER 1001
 
 # Run the MCP server app
-CMD ["uv", "run", "main.py"]
+CMD ["/app/.venv/bin/python", "/app/main.py"]
