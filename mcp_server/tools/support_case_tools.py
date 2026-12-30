@@ -17,9 +17,10 @@
 
 import json
 import re
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastmcp import FastMCP
+from fastmcp.exceptions import ToolError
 from pydantic import Field
 
 from ..services.support_case_service import SupportCaseService
@@ -86,7 +87,7 @@ def register_support_case_tools(mcp: FastMCP) -> None:
             str,
             Field(description="Red Hat support case number (e.g., 03619625)"),
         ],
-    ) -> str:
+    ) -> dict[str, Any]:
         """Get Red Hat support case data including comments and linked bugs.
 
         This tool retrieves detailed information about a Red Hat support case
@@ -133,21 +134,13 @@ def register_support_case_tools(mcp: FastMCP) -> None:
         - **url**: Direct link to the case on the Red Hat Customer Portal
 
         Returns:
-            JSON string with case data
+            Case data as JSON text and MCP structured content.
         """
         try:
             normalized_case = validate_case_number(case_number)
-
-            service = SupportCaseService()
-
-            case_data = await service.get_case(normalized_case)
-
-            return json.dumps(case_data, indent=2)
-
-        except ValueError as e:
-            return json.dumps({"error": str(e)}, indent=2)
+            return await SupportCaseService().get_case(normalized_case)
         except Exception as e:
-            return json.dumps({"error": str(e)}, indent=2)
+            raise ToolError(json.dumps({"error": str(e)}, indent=2)) from e
 
     @mcp.tool()
     async def get_support_case_comments(

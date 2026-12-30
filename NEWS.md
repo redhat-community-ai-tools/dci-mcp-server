@@ -4,6 +4,7 @@
 
 ### Fixes
 
+- Return structured case data and flag failed `get_support_case` lookups as MCP tool errors.
 - Use the Red Hat Case Management v3 API to retrieve support cases, comments, and attachment metadata.
 
 ## [2026-11-19]

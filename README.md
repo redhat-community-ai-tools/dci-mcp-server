@@ -376,6 +376,8 @@ Enabled by default. Set `DATE_TOOLS_ENABLED=false` to disable.
 - `list_support_case_attachments(case_number)`: List attachment metadata for a case
 - `get_errata(advisory_id)`: Get Red Hat errata/advisory details (RHSA, RHBA, RHEA)
 
+`get_support_case` returns the case object in `structuredContent` and as JSON text in `content`. Failed lookups set `isError` to `true` and include a JSON error message in `content`.
+
 **Note**: Support Case tools require `OFFLINE_TOKEN` environment variable to be set.
 
 ## Code Quality Checks
