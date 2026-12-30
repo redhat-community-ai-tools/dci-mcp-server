@@ -25,6 +25,8 @@ from mcp_server.tools.support_case_tools import (
     validate_case_number,
 )
 
+pytestmark = pytest.mark.unit
+
 # -- Anonymized test fixtures based on real API response structure --
 
 SAMPLE_CASE_RESPONSE = {
@@ -59,7 +61,7 @@ SAMPLE_CASE_RESPONSE = {
     "lastModifiedDate": "2025-04-25T11:57:07Z",
     "lastClosedAt": "2025-04-25T11:55:51Z",
     "id": "500Hn00001XXXXXXIXX",
-    "uri": "https://access.redhat.com/hydra/rest/v1/cases/01234567",
+    "uri": "https://api.access.redhat.com/support/v3/cases/01234567",
     "summary": "Test case: documentation does not match behavior",
     "actionPlan": "NA",
     "description": "The documentation is out of date and does not match the behavior.",
@@ -252,7 +254,7 @@ async def test_get_case_success(mock_env):
     assert result["severity"] == "2 (High)"
     assert result["url"] == "https://access.redhat.com/support/cases/#/case/01234567"
     assert len(result["comments"]) == 1
-    mock_req.assert_called_once_with("GET", "/v1/cases/01234567")
+    mock_req.assert_called_once_with("GET", "/v3/cases/01234567")
 
 
 @pytest.mark.asyncio
@@ -301,7 +303,7 @@ async def test_get_case_comments_success(mock_env):
     assert len(result) == 2
     assert result[0]["commentBody"] == "This is a test comment on the case."
     assert result[1]["createdBy"] == "Another Engineer"
-    mock_req.assert_called_once_with("GET", "/v1/cases/01234567/comments", params={})
+    mock_req.assert_called_once_with("GET", "/v3/cases/01234567/comments", params={})
 
 
 @pytest.mark.asyncio
@@ -322,7 +324,7 @@ async def test_get_case_comments_with_dates(mock_env):
     assert len(result) == 1
     mock_req.assert_called_once_with(
         "GET",
-        "/v1/cases/01234567/comments",
+        "/v3/cases/01234567/comments",
         params={"startDate": "2025-04-20", "endDate": "2025-04-30"},
     )
 
@@ -358,7 +360,7 @@ async def test_list_case_attachments_success(mock_env):
     assert len(result) == 1
     assert result[0]["fileName"] == "must-gather.tar"
     assert result[0]["size"] == 782530560
-    mock_req.assert_called_once_with("GET", "/cases/01234567/attachments/")
+    mock_req.assert_called_once_with("GET", "/v3/cases/01234567/attachments")
 
 
 @pytest.mark.asyncio
@@ -459,7 +461,7 @@ async def test_request_retries_on_401(mock_env):
         mock_client.__aexit__ = AsyncMock(return_value=False)
         mock_client_cls.return_value = mock_client
 
-        response = await svc._request("GET", "/v1/cases/01234567")
+        response = await svc._request("GET", "/v3/cases/01234567")
 
     assert response.status_code == 200
     assert mock_client.request.call_count == 2
