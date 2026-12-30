@@ -31,4 +31,4 @@ RUN groupadd --gid 1001 mcp && \
 USER 1001
 
 # Run the MCP server app
-CMD ["uv", "run", "main.py"]
+CMD ["/app/.venv/bin/python", "/app/main.py"]
